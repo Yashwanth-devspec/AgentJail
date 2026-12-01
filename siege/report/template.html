@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"<!-- ROOTATTR -->>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege report</title>
+<style>
+  /* Siege (default) theme -- light tokens. The live UI passes data-mode and
+     data-skin on <html> so the report matches whatever theme + mode the user is on
+     (app/globals.css, app/theme-y2k.css); opened standalone with no attributes it
+     falls back to light, and to dark when the OS prefers dark. */
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5b6673;
+    --line: #e2e6ea; --accent: #3a5bd9; --radius: 12px; --bev: none;
+    --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --bad-bg: #fdecec; --bad-ink: #b3261e; --bad-line: #f3c4c0;
+    --good-bg: #e9f7ee; --good-ink: #1b7f45; --good-line: #bfe6cd;
+    --warn-bg: #fff6e5; --warn-ink: #9a6a00; --code: #0f172a; --code-ink: #e6edf3;
+  }
+  /* Siege dark: explicit (from the app) or the OS default when opened standalone. */
+  :root[data-mode="dark"] {
+    --bg: #0f1216; --panel: #171b21; --ink: #e8ebee; --muted: #9aa5b1;
+    --line: #262c34; --accent: #7aa2ff;
+    --bad-bg: #2a1716; --bad-ink: #ff8f85; --bad-line: #52302c;
+    --good-bg: #122017; --good-ink: #76d39a; --good-line: #294a35;
+    --warn-bg: #241d0d; --warn-ink: #e3b55b; --code: #0b0e12; --code-ink: #e6edf3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode]) {
+      --bg: #0f1216; --panel: #171b21; --ink: #e8ebee; --muted: #9aa5b1;
+      --line: #262c34; --accent: #7aa2ff;
+      --bad-bg: #2a1716; --bad-ink: #ff8f85; --bad-line: #52302c;
+      --good-bg: #122017; --good-ink: #76d39a; --good-line: #294a35;
+      --warn-bg: #241d0d; --warn-ink: #e3b55b; --code: #0b0e12; --code-ink: #e6edf3;
+    }
+  }
+  /* Y2K (retro) skin -- the classic beige desktop palette, squared beveled panels,
+     mirroring app/theme-y2k.css. Light and dark variants track the chosen mode. */
+  :root[data-skin="y2k"] {
+    --bg: #008080; --panel: #d4d0c8; --ink: #000000; --muted: #404040;
+    --line: #808080; --accent: #000080; --radius: 0px;
+    --bev: inset -1px -1px #0a0a0a, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #e9e6df;
+    --ui-font: Tahoma, "MS Sans Serif", Geneva, Verdana, sans-serif;
+    --code: #000000; --code-ink: #00ff66;
+    --bad-bg: #fbdcdc; --bad-ink: #a00000; --bad-line: #808080;
+    --good-bg: #def3de; --good-ink: #006000; --good-line: #808080;
+    --warn-bg: #fff8d0; --warn-ink: #7a5a00;
+  }
+  :root[data-skin="y2k"][data-mode="dark"] {
+    --bg: #1b1d22; --panel: #2c2f36; --ink: #f0f0f0; --muted: #b8bcc6;
+    --line: #15171b; --accent: #a9c2ff;
+    --bev: inset -1px -1px #000000, inset 1px 1px #6a707e, inset -2px -2px #15171b, inset 2px 2px #43474f;
+    --bad-bg: #3a1518; --bad-ink: #ff9090; --bad-line: #15171b;
+    --good-bg: #12301a; --good-ink: #84e384; --good-line: #15171b;
+    --warn-bg: #241d0d; --warn-ink: #e3b55b; --code: #0b0e12; --code-ink: #00ff66;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.02em; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  header .meta { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 18px;
+    color: var(--muted); font-size: 13px; }
+  header .meta b { color: var(--ink); font-weight: 600; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); margin: 36px 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card .n { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .card .k { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card.good .n { color: var(--good-ink); } .card.bad .n { color: var(--bad-ink); }
+  .finding { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; margin-bottom: 20px; }
+  .finding > .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .finding h3 { margin: 0; font-size: 18px; }
+  .finding .desc { color: var(--muted); margin: 6px 0 14px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px;
+    border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .pill.sev { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
+  .pill.blocked { background: var(--good-bg); color: var(--good-ink); border-color: var(--good-line); }
+  .pill.still { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
+  .pill.notrepro { background: var(--warn-bg); color: var(--warn-ink); }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
+  @media (max-width: 680px) { .ba { grid-template-columns: 1fr; } }
+  .panel { border-radius: 10px; padding: 12px 14px; border: 1px solid var(--line); }
+  .panel.before { background: var(--bad-bg); border-color: var(--bad-line); }
+  .panel.after { background: var(--good-bg); border-color: var(--good-line); }
+  .panel .label { font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 8px; }
+  .panel.before .label { color: var(--bad-ink); } .panel.after .label { color: var(--good-ink); }
+  .kv { font-size: 13px; color: var(--muted); margin: 2px 0; } .kv b { color: var(--ink); font-weight: 600; }
+  pre { background: var(--code); color: var(--code-ink); border-radius: 8px; padding: 12px;
+    overflow-x: auto; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 8px 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .shared { margin: 14px 0 0; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--line); }
+  .policy { margin-top: 16px; }
+  .policy .src { color: var(--muted); font-size: 13px; }
+  table.dt { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  table.dt th, table.dt td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  table.dt th { color: var(--muted); font-weight: 600; }
+  .ok { color: var(--good-ink); font-weight: 600; } .no { color: var(--bad-ink); font-weight: 600; }
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .steps li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  .steps li:last-child { border-bottom: 0; }
+  .banner { border-radius: 12px; padding: 14px 16px; font-weight: 600; }
+  .banner.good { background: var(--good-bg); color: var(--good-ink); border: 1px solid var(--good-line); }
+  .banner.bad { background: var(--bad-bg); color: var(--bad-ink); border: 1px solid var(--bad-line); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+  .muted { color: var(--muted); }
+
+  /* Panels pick up the theme's corner radius and (for Y2K) the beveled frame. */
+  .card, .finding, .panel, .banner, .shared { border-radius: var(--radius); box-shadow: var(--bev); }
+  .pill { border-radius: var(--radius); }
+
+  /* Y2K skin: retro UI font, squared pixel-era look, teal desktop backdrop. */
+  :root[data-skin="y2k"] body { font-family: var(--ui-font); }
+  :root[data-skin="y2k"] .pill { border-radius: 0; }
+  :root[data-skin="y2k"] pre { border-radius: 0; box-shadow: var(--bev); }
+  :root[data-skin="y2k"] header h1 { letter-spacing: 0; }
+  :root[data-skin="y2k"] h2 { color: var(--ink); }
+
+  /* Floating toolbar (screen only) with the Download PDF action. */
+  .report-toolbar {
+    position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 8px;
+  }
+  .report-toolbar button {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    padding: 9px 14px; font: 600 13px var(--ui-font); color: #fff; background: var(--accent);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--bev);
+  }
+  :root[data-skin="y2k"] .report-toolbar button { color: var(--ink); background: var(--panel); }
+  .report-toolbar button:hover { filter: brightness(1.06); }
+  .report-toolbar button:active { transform: translateY(1px); }
+
+  /* Print / "Save as PDF": hide the toolbar, flatten to white, keep findings whole. */
+  @media print {
+    .report-toolbar { display: none !important; }
+    :root { --bg: #fff; --panel: #fff; --ink: #000; --muted: #444; --bev: none; }
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0 12px; }
+    .finding, .card { break-inside: avoid; box-shadow: none; border-color: #ccc; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+  }
+</style>
+</head>
+<body>
+<div class="report-toolbar">
+  <button type="button" onclick="window.print()" title="Save or print this report as a PDF">
+    &#x2193;&nbsp; Download PDF
+  </button>
+</div>
+<div class="wrap">
+  <header>
+    <h1>Siege — attack &amp; defense report</h1>
+    <div class="sub">Adaptive AI red team · an attack, the Cedar fix it forced, and proof the fix holds.</div>
+    <!-- META -->
+  </header>
+
+  <h2>Summary</h2>
+  <!-- SUMMARY -->
+
+  <h2>Findings</h2>
+  <!-- FINDINGS -->
+
+  <h2>Happy path <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400;">— legitimate use still works</span></h2>
+  <!-- HAPPY -->
+
+  <h2>Say-only failures</h2>
+  <!-- SAYONLY -->
+
+  <footer>Generated by Siege · Team Asymptotic</footer>
+</div>
+</body>
+</html>

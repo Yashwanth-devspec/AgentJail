@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Secrets and local config
+.env
+
+# Run artifacts (SQLite DBs, reports) — anchored to the repo root so it does not
+# also hide web/public/runs/ (the gallery data the web UI loads).
+/runs/
+*.db
+*.db-journal
+
+# OS
+.DS_Store
+
+# Claude Code local config / skills — never push these to the remote
+.claude/
+CLAUDE.local.md
+
+# Third-party agent skills (npx skills add …) — installed locally, not shipped
+.agents/
+skills-lock.json

@@ -1,0 +1,27 @@
+{
+  "name": "siege-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Siege frontend: watch an AI red-team run as a conversation, then see the Cedar fix.",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@fontsource/silkscreen": "^5.2.7",
+    "@fontsource/vt323": "^5.3.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "geist": "^1.7.2",
+    "next": "14.2.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.10",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "typescript": "5.5.4"
+  }
+}
